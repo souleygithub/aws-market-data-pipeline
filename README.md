@@ -9,3 +9,6 @@ Python, AWS S3, Glue, Athena, Redshift Serverless, Step Functions, dbt, Airflow
 
 ## Results so far
 - Ingestion: 20 tickers, 9,980 daily bars (2 years), landed raw in S3 as JSON partitioned by source, dataset and ingest date
+
+- Streaming: replayed 100 bars through Kinesis; Lambda landed them in S3 in ~2 s, Firehose in ~61 s with GZIP (~90% smaller)
+- SEC financials: company facts for 20 companies (~109 MB) landed raw in S3
