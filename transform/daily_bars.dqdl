@@ -1,0 +1,10 @@
+Rules = [
+    IsComplete "ticker",
+    IsComplete "trade_date",
+    IsPrimaryKey "ticker" "trade_date",
+    ColumnValues "close" > 0,
+    ColumnValues "volume" >= 0,
+    DistinctValuesCount "ticker" = 20,
+    RowCount >= 9980,
+    CustomSql "select count(*) from primary where high < low" = 0
+]

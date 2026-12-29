@@ -53,3 +53,37 @@ Check: 9,980 bars, 20 tickers; 1.15 MB scanned as raw JSON.
 ### Data quality notes
 
 - SEC's ticker map pointed XOM at a newly registered holding company (98 concepts). The script pins it to Exxon Mobil Corp (CIK 34088) via `CIK_OVERRIDES` and warns on any company with fewer than 200 concepts.
+## Transformation: raw JSON to curated Parquet
+
+The Glue job `bars-raw-to-curated` (Glue 5.0, 2 x G.1X workers) reads the raw price JSON,
+flattens the nested results, sets the data types, removes duplicates by ticker and trade date,
+and writes Parquet partitioned by year and month. Reruns overwrite only the affected
+partitions, so they do not create duplicates.
+
+| Same Athena query (average close per ticker) | Data scanned |
+|---|---|
+| Raw JSON | 1,206,883 bytes |
+| Curated Parquet | 60,904 bytes (95% less) |
+
+Storage fell from 1.21 MB to 331 KB (73% smaller). Row count matched the raw data: 9,980 bars, 20 tickers.
+
+## Data quality
+
+AWS Glue Data Quality runs 8 rules on the curated table (`transform/daily_bars.dqdl`):
+completeness, unique ticker and trade date, valid prices and volumes, ticker count,
+row count, and high not below low. Result on 2026-12-29: 8 of 8 passed, score 1.0.
+
+```
+---------------------------------------------------------------------------
+|                          GetDataQualityResult                           |
++------+------------------------------------------------------------------+
+|  PASS|  IsComplete "ticker"                                             |
+|  PASS|  IsComplete "trade_date"                                         |
+|  PASS|  IsPrimaryKey "ticker" "trade_date"                              |
+|  PASS|  ColumnValues "close" > 0                                        |
+|  PASS|  ColumnValues "volume" >= 0                                      |
+|  PASS|  DistinctValuesCount "ticker" = 20                               |
+|  PASS|  RowCount >= 9980                                                |
+|  PASS|  CustomSql "select count(*) from primary where high < low" = 0   |
++------+------------------------------------------------------------------+
+```
